@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — {{date_range}}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0e13;
+    --bg-elevated: #111318;
+    --bg-card: #14171e;
+    --bg-card-hover: #1a1e28;
+    --border: #1e2330;
+    --border-subtle: #171b24;
+    --text: #c8cdd8;
+    --text-dim: #6b7280;
+    --text-bright: #e8ecf4;
+    --text-white: #f4f5f7;
+    --accent: #6c8cff;
+    --accent-dim: rgba(108,140,255,0.10);
+    --accent-glow: rgba(108,140,255,0.25);
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.10);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.10);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.10);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.10);
+    --rose: #fb7185;
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34,211,238,0.10);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width:1200px; margin:0 auto; padding:40px 28px 100px; }
+
+  /* ═══ HEADER ═══ */
+  .header { margin-bottom:36px; padding-bottom:28px; border-bottom:1px solid var(--border); }
+  .header-meta {
+    font-family:'JetBrains Mono',monospace; font-size:13px;
+    color:var(--accent); letter-spacing:.1em; text-transform:uppercase; margin-bottom:8px;
+  }
+  .header-title {
+    font-family:'Noto Serif SC',serif; font-size:32px; font-weight:700;
+    color:var(--text-white); margin-bottom:8px; line-height:1.3;
+  }
+  .header-sub { font-size:14px; color:var(--text-dim); }
+
+  /* ═══ STAT STRIP ═══ */
+  .stat-strip {
+    display:flex; gap:1px; background:var(--border);
+    border-radius:var(--radius); overflow:hidden; margin-bottom:40px;
+  }
+  .stat-item {
+    flex:1; background:var(--bg-card); padding:18px 14px;
+    text-align:center; transition:background .2s;
+  }
+  .stat-item:hover { background:var(--bg-card-hover); }
+  .stat-value {
+    font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:500;
+    color:var(--text-white); line-height:1.2;
+  }
+  .stat-label { font-size:11px; color:var(--text-dim); margin-top:4px; text-transform:uppercase; letter-spacing:.05em; }
+  .stat-delta { font-size:11px; margin-top:2px; font-family:'JetBrains Mono',monospace; }
+  .stat-delta.up { color:var(--green); }
+  .stat-delta.down { color:var(--red); }
+
+  /* ═══ SECTION ═══ */
+  .section { margin-bottom:40px; }
+  .section-title {
+    font-size:14px; font-weight:600; color:var(--text-bright);
+    text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px;
+    padding-left:4px; border-left:3px solid var(--accent); padding-left:12px;
+  }
+
+  /* ═══ CHART GRID ═══ */
+  .chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:40px; }
+  .chart-card {
+    background:var(--bg-card); border-radius:var(--radius);
+    border:1px solid var(--border); padding:20px;
+  }
+  .chart-card.full { grid-column:1/-1; }
+  .chart-card h3 {
+    font-size:13px; font-weight:600; color:var(--text-bright);
+    margin-bottom:14px; letter-spacing:.03em;
+  }
+  .chart-wrap { position:relative; height:260px; }
+  .chart-wrap.short { height:200px; }
+  .chart-wrap.tall { height:320px; }
+
+  /* ═══ HEATMAP ═══ */
+  .heatmap-grid {
+    display:grid; grid-template-columns:60px repeat(24,1fr);
+    gap:2px; font-size:10px;
+  }
+  .heatmap-label {
+    font-family:'JetBrains Mono',monospace; color:var(--text-dim);
+    display:flex; align-items:center; justify-content:flex-end; padding-right:6px;
+  }
+  .heatmap-cell {
+    aspect-ratio:1; border-radius:3px; background:var(--bg-elevated);
+    transition:background .15s;
+  }
+  .heatmap-hour {
+    font-family:'JetBrains Mono',monospace; color:var(--text-dim);
+    text-align:center; font-size:9px;
+  }
+
+  /* ═══ SLEEP PATTERN ═══ */
+  .sleep-row { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+  .sleep-label {
+    width:48px; font-family:'JetBrains Mono',monospace;
+    font-size:11px; color:var(--text-dim); text-align:right; flex-shrink:0;
+  }
+  .sleep-track {
+    flex:1; height:16px; background:var(--bg-elevated);
+    border-radius:3px; position:relative; overflow:hidden;
+  }
+  .sleep-bar {
+    position:absolute; height:100%; background:var(--purple);
+    border-radius:3px; opacity:.7;
+  }
+  .sleep-time-axis {
+    display:flex; justify-content:space-between; padding-left:56px;
+    font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--text-dim);
+    margin-top:4px;
+  }
+
+  /* ═══ CORRELATION PANEL ═══ */
+  .corr-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .corr-card {
+    background:var(--bg-elevated); border-radius:var(--radius-sm);
+    padding:16px; text-align:center; border:1px solid var(--border-subtle);
+  }
+  .corr-r {
+    font-family:'JetBrains Mono',monospace; font-size:28px; font-weight:600;
+    line-height:1.2;
+  }
+  .corr-r.pos { color:var(--green); }
+  .corr-r.neg { color:var(--red); }
+  .corr-r.neutral { color:var(--text-dim); }
+  .corr-pair { font-size:11px; color:var(--text-dim); margin-top:6px; line-height:1.4; }
+
+  /* ═══ WEEKDAY/WEEKEND + STREAKS ═══ */
+  .compare-row {
+    display:grid; grid-template-columns:1fr 1fr; gap:16px;
+    margin-bottom:24px;
+  }
+  .compare-card {
+    background:var(--bg-card); border-radius:var(--radius);
+    border:1px solid var(--border); padding:16px 20px;
+  }
+  .compare-card h4 {
+    font-size:12px; font-weight:600; color:var(--text-dim);
+    text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px;
+  }
+  .compare-metrics { display:flex; gap:20px; flex-wrap:wrap; }
+  .compare-metric {
+    text-align:center; min-width:70px;
+  }
+  .compare-metric .val {
+    font-family:'JetBrains Mono',monospace; font-size:18px;
+    font-weight:500; color:var(--text-white);
+  }
+  .compare-metric .lbl { font-size:10px; color:var(--text-dim); margin-top:2px; }
+
+  .streak-row {
+    display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap;
+  }
+  .streak-badge {
+    flex:1; min-width:160px;
+    background:var(--bg-card); border:1px solid var(--border);
+    border-radius:var(--radius-sm); padding:10px 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .streak-num {
+    font-family:'JetBrains Mono',monospace; font-size:22px;
+    font-weight:600; color:var(--green); line-height:1;
+  }
+  .streak-info { font-size:11px; color:var(--text-dim); line-height:1.3; }
+  .streak-info .label { color:var(--text-bright); font-weight:600; }
+
+  /* ═══ DATE RANGE SELECTOR ═══ */
+  .range-bar {
+    display:flex; align-items:center; gap:10px; margin-bottom:24px; flex-wrap:wrap;
+  }
+  .range-bar input[type="date"] {
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+    padding:6px 10px; border-radius:var(--radius-sm); border:1px solid var(--border);
+    background:var(--bg-card); color:var(--text-bright); cursor:pointer;
+    outline:none; transition:border-color .15s;
+  }
+  .range-bar input[type="date"]:focus { border-color:var(--accent); }
+  .range-bar input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(.7); }
+  .range-sep { color:var(--text-dim); font-size:13px; }
+  .slice-btn {
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    padding:6px 14px; border-radius:20px; border:1px solid var(--border);
+    background:var(--bg-card); color:var(--text-dim); cursor:pointer;
+    transition:all .15s;
+  }
+  .slice-btn:hover { border-color:var(--accent); color:var(--text-bright); }
+  .slice-btn.active {
+    background:var(--accent-dim); border-color:var(--accent);
+    color:var(--accent); font-weight:600;
+  }
+
+  /* ═══ PERIOD COMPARE TABLE ═══ */
+  .period-table { width:100%; border-collapse:separate; border-spacing:0; }
+  .period-table th {
+    font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim);
+    text-transform:uppercase; letter-spacing:.06em; padding:6px 10px;
+    text-align:right; border-bottom:1px solid var(--border);
+  }
+  .period-table th:first-child { text-align:left; }
+  .period-table td {
+    font-family:'JetBrains Mono',monospace; font-size:13px; padding:6px 10px;
+    text-align:right; color:var(--text-bright);
+  }
+  .period-table td:first-child {
+    font-family:'Plus Jakarta Sans',sans-serif; font-size:11px;
+    color:var(--text-dim); text-align:left;
+  }
+  .period-table tr:not(:last-child) td { border-bottom:1px solid var(--border-subtle); }
+  .period-table .delta-up { color:var(--green); font-size:11px; }
+  .period-table .delta-down { color:var(--red); font-size:11px; }
+  .period-table .delta-flat { color:var(--text-dim); font-size:11px; }
+
+  /* ═══ GOAL ACHIEVEMENT ═══ */
+  .goal-grid { display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+  .goal-item {
+    flex:1; min-width:120px;
+    background:var(--bg-card); border:1px solid var(--border);
+    border-radius:var(--radius-sm); padding:14px 10px;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  .goal-ring-wrap { position:relative; width:56px; height:56px; }
+  .goal-ring-wrap svg { width:56px; height:56px; transform:rotate(-90deg); }
+  .goal-ring-bg { fill:none; stroke:var(--bg-elevated); stroke-width:3.5; }
+  .goal-ring-fill { fill:none; stroke-width:3.5; stroke-linecap:round; }
+  .goal-pct {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600;
+    color:var(--text-white);
+  }
+  .goal-name { font-size:10px; color:var(--text-bright); font-weight:600; text-align:center; }
+  .goal-detail { font-size:9px; color:var(--text-dim); }
+
+  /* ═══ RESPONSIVE ═══ */
+  @media(max-width:768px) {
+    .chart-grid { grid-template-columns:1fr; }
+    .stat-strip { flex-wrap:wrap; }
+    .stat-item { min-width:33%; }
+    .corr-grid { grid-template-columns:1fr; }
+  }
+
+  /* ═══ PRINT ═══ */
+  @media print {
+    :root { --bg:#fff; --bg-card:#f9fafb; --bg-elevated:#f3f4f6; --text:#1f2937;
+      --text-dim:#6b7280; --text-bright:#111827; --text-white:#030712;
+      --border:#e5e7eb; --accent:#3b82f6; }
+    body { background:#fff; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ═══ HEADER ═══ -->
+  <div class="header">
+    <div class="header-meta">Dashboard</div>
+    <div class="header-title">{{date_range}}</div>
+    <div class="header-sub">{{days_count}} days</div>
+  </div>
+
+  <!-- ═══ STAT STRIP ═══ -->
+  <div class="stat-strip">
+    <div class="stat-item">
+      <div class="stat-value">{{total_screen}}</div>
+      <div class="stat-label">Screen Time</div>
+      <div class="stat-delta" id="delta-screen"></div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{avg_active_rate}}%</div>
+      <div class="stat-label">Avg Active Rate</div>
+      <div class="stat-delta" id="delta-rate"></div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{total_cc_sessions}}</div>
+      <div class="stat-label">CC Sessions</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{total_cc_messages}}</div>
+      <div class="stat-label">CC Messages</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{avg_sleep}}</div>
+      <div class="stat-label">Avg Sleep</div>
+      <div class="stat-delta" id="delta-sleep"></div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{avg_steps}}</div>
+      <div class="stat-label">Avg Steps</div>
+      <div class="stat-delta" id="delta-steps"></div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{total_workouts}}</div>
+      <div class="stat-label">Workouts</div>
+      <div class="stat-delta" style="color:var(--text-dim);font-size:11px;">{{total_workout_time}}</div>
+    </div>
+  </div>
+
+  <!-- ═══ WEEKDAY vs WEEKEND ═══ -->
+  <div class="compare-row" id="compareRow"></div>
+
+  <!-- ═══ STREAKS ═══ -->
+  <div class="streak-row" id="streakRow"></div>
+
+  <!-- ═══ GOAL ACHIEVEMENT ═══ -->
+  <div class="goal-grid" id="goalGrid"></div>
+
+  <!-- ═══ DATE RANGE SELECTOR ═══ -->
+  <div class="range-bar" id="rangeBar">
+    <input type="date" id="dateStart">
+    <span class="range-sep">~</span>
+    <input type="date" id="dateEnd">
+    <span class="range-sep" style="margin-left:8px"></span>
+    <button class="slice-btn" data-days="7">7D</button>
+    <button class="slice-btn" data-days="14">14D</button>
+    <button class="slice-btn" data-days="30">30D</button>
+    <button class="slice-btn active" data-days="0">All</button>
+  </div>
+
+  <!-- ═══ CHARTS ═══ -->
+  <div class="chart-grid">
+
+    <!-- 1. Screen Time Trend -->
+    <div class="chart-card">
+      <h3>Screen Time (Active Hours)</h3>
+      <div class="chart-wrap"><canvas id="chartScreen"></canvas></div>
+    </div>
+
+    <!-- 2. Work / Media / Comms -->
+    <div class="chart-card">
+      <h3>Category Breakdown</h3>
+      <div class="chart-wrap"><canvas id="chartCats"></canvas></div>
+    </div>
+
+    <!-- 3. Work Subcategories -->
+    <div class="chart-card">
+      <h3>Work Subcategories</h3>
+      <div class="chart-wrap"><canvas id="chartWorkSubs"></canvas></div>
+    </div>
+
+    <!-- 4. Deep Work Blocks -->
+    <div class="chart-card">
+      <h3>Deep Work Blocks / Hours</h3>
+      <div class="chart-wrap"><canvas id="chartDeepWork"></canvas></div>
+    </div>
+
+    <!-- 5. Health: Recovery -->
+    <div class="chart-card">
+      <h3>Recovery (Sleep + Battery)</h3>
+      <div class="chart-wrap"><canvas id="chartRecovery"></canvas></div>
+    </div>
+
+    <!-- 6. Health: Load -->
+    <div class="chart-card">
+      <h3>Load (HR + Stress)</h3>
+      <div class="chart-wrap"><canvas id="chartLoad"></canvas></div>
+    </div>
+
+    <!-- 7. Steps -->
+    <div class="chart-card">
+      <h3>Daily Steps</h3>
+      <div class="chart-wrap"><canvas id="chartSteps"></canvas></div>
+    </div>
+
+    <!-- 8. Workouts -->
+    <div class="chart-card">
+      <h3>Workouts (Daily Minutes)</h3>
+      <div class="chart-wrap"><canvas id="chartWorkout"></canvas></div>
+    </div>
+
+    <!-- 9. CC Sessions + Sleep Pattern (side by side) -->
+    <div class="chart-card">
+      <h3>Claude Code Activity</h3>
+      <div class="chart-wrap"><canvas id="chartCC"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Sleep / Wake Pattern</h3>
+      <div id="sleepPattern"></div>
+    </div>
+
+    <!-- 10. Top Apps -->
+    <div class="chart-card full">
+      <h3>Top Apps (Period Total)</h3>
+      <div class="chart-wrap tall"><canvas id="chartApps"></canvas></div>
+    </div>
+
+    <!-- 11. Hourly Activity Heatmap -->
+    <div class="chart-card full">
+      <h3>Hourly Activity Heatmap</h3>
+      <div id="heatmap"></div>
+    </div>
+
+    <!-- 12. Radar Comparison -->
+    <div class="chart-card">
+      <h3>Period Radar</h3>
+      <div class="chart-wrap"><canvas id="chartRadar"></canvas></div>
+    </div>
+
+    <!-- 13. Period Compare -->
+    <div class="chart-card" id="periodCompare">
+      <h3>Period-over-Period</h3>
+    </div>
+
+    <!-- 14. Correlations -->
+    <div class="chart-card full">
+      <h3>Cross-metric Correlations (Pearson r)</h3>
+      <div class="corr-grid" id="corrPanel"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const D = {{{dashboard_json}}};
+
+// ═══ Chart.js defaults ═══
+Chart.defaults.color = '#6b7280';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.04)';
+Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+Chart.defaults.font.size = 11;
+const GRID = { color: 'rgba(255,255,255,0.04)' };
+const COMMON = { responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false} };
+const PAL = ['#6c8cff','#22d3ee','#34d399','#fbbf24','#fb7185','#a78bfa','#f87171','#60a5fa','#fb923c','#4b5563'];
+
+// helper: replace null with undefined for Chart.js spanGaps
+function n2u(arr) { return arr.map(v => v === null ? undefined : v); }
+
+// ═══ 1. Screen Time ═══
+new Chart(document.getElementById('chartScreen'), {
+  type: 'line',
+  data: {
+    labels: D.labels,
+    datasets: [{
+      label: 'Active Hours',
+      data: n2u(D.active_hours),
+      borderColor: '#6c8cff',
+      backgroundColor: 'rgba(108,140,255,0.08)',
+      fill: true,
+      tension: 0.3,
+      pointRadius: 3,
+      spanGaps: true,
+    }]
+  },
+  options: { ...COMMON, scales: { y: { beginAtZero:true, grid:GRID, ticks:{callback:v=>v+'h'} }, x:{grid:GRID} } }
+});
+
+// ═══ 2. Category Breakdown ═══
+new Chart(document.getElementById('chartCats'), {
+  type: 'bar',
+  data: {
+    labels: D.labels,
+    datasets: [
+      { label:'Work', data:D.cat_work, backgroundColor:'#6c8cff' },
+      { label:'Media', data:D.cat_media, backgroundColor:'#fb7185' },
+      { label:'Comms', data:D.cat_comms, backgroundColor:'#fbbf24' },
+      { label:'Other', data:D.cat_other, backgroundColor:'#4b5563' },
+    ]
+  },
+  options: { ...COMMON, scales: { x:{stacked:true,grid:GRID}, y:{stacked:true,grid:GRID,ticks:{callback:v=>v+'h'}} } }
+});
+
+// ═══ 3. Work Subcategories ═══
+(() => {
+  const subs = D.work_subs;
+  const subColors = { Programming:'#22d3ee', Research:'#a78bfa', Office:'#60a5fa', Browser:'#34d399' };
+  const datasets = Object.keys(subs).map(k => ({
+    label: k, data: subs[k], backgroundColor: subColors[k] || '#4b5563'
+  }));
+  new Chart(document.getElementById('chartWorkSubs'), {
+    type: 'bar',
+    data: { labels: D.labels, datasets },
+    options: { ...COMMON, scales: { x:{stacked:true,grid:GRID}, y:{stacked:true,grid:GRID,ticks:{callback:v=>v+'h'}} } }
+  });
+})();
+
+// ═══ 4. Deep Work ═══
+new Chart(document.getElementById('chartDeepWork'), {
+  type: 'bar',
+  data: {
+    labels: D.labels,
+    datasets: [
+      { label:'Blocks', data:D.deep_work_blocks, backgroundColor:'rgba(34,211,238,0.5)', yAxisID:'y' },
+      { label:'Hours', data:D.deep_work_hours, type:'line', borderColor:'#22d3ee', tension:.3, pointRadius:3, yAxisID:'y1', spanGaps:true },
+    ]
+  },
+  options: {
+    ...COMMON,
+    scales: {
+      y: { beginAtZero:true, grid:GRID, position:'left', title:{display:true,text:'Blocks',color:'#6b7280'} },
+      y1: { beginAtZero:true, grid:{drawOnChartArea:false}, position:'right', title:{display:true,text:'Hours',color:'#6b7280'}, ticks:{callback:v=>v+'h'} },
+      x: { grid:GRID }
+    }
+  }
+});
+
+// ═══ 5. Recovery ═══
+new Chart(document.getElementById('chartRecovery'), {
+  type: 'line',
+  data: {
+    labels: D.labels,
+    datasets: [
+      { label:'Sleep (h)', data:n2u(D.sleep_hours), borderColor:'#a78bfa', tension:.3, pointRadius:3, yAxisID:'y', spanGaps:true },
+      { label:'Battery Max', data:n2u(D.battery_max), borderColor:'#34d399', tension:.3, pointRadius:3, yAxisID:'y1', spanGaps:true },
+    ]
+  },
+  options: {
+    ...COMMON,
+    scales: {
+      y: { grid:GRID, title:{display:true,text:'Sleep (h)',color:'#6b7280'}, ticks:{callback:v=>v+'h'} },
+      y1: { grid:{drawOnChartArea:false}, position:'right', title:{display:true,text:'Battery',color:'#6b7280'}, min:0, max:100 },
+      x: { grid:GRID }
+    }
+  }
+});
+
+// ═══ 6. Load ═══
+(() => {
+  const hrValid = D.hr_resting.filter(v => v !== null && v > 0);
+  const hrMin = hrValid.length ? Math.min(...hrValid) - 5 : 40;
+  const hrMax = hrValid.length ? Math.max(...hrValid) + 5 : 80;
+  new Chart(document.getElementById('chartLoad'), {
+    type: 'line',
+    data: {
+      labels: D.labels,
+      datasets: [
+        { label:'Resting HR', data:n2u(D.hr_resting), borderColor:'#f87171', tension:.3, pointRadius:3, yAxisID:'y', spanGaps:true },
+        { label:'Stress Avg', data:n2u(D.stress_avg), borderColor:'#fbbf24', tension:.3, pointRadius:3, yAxisID:'y1', spanGaps:true },
+      ]
+    },
+    options: {
+      ...COMMON,
+      scales: {
+        y: { min:hrMin, max:hrMax, grid:GRID, title:{display:true,text:'HR (bpm)',color:'#6b7280'} },
+        y1: { grid:{drawOnChartArea:false}, position:'right', title:{display:true,text:'Stress',color:'#6b7280'}, min:0, max:100 },
+        x: { grid:GRID }
+      }
+    }
+  });
+})();
+
+// ═══ 7. Steps ═══
+new Chart(document.getElementById('chartSteps'), {
+  type: 'bar',
+  data: {
+    labels: D.labels,
+    datasets: [{
+      label: 'Steps',
+      data: n2u(D.steps),
+      backgroundColor: D.steps.map(v => v && v >= 8000 ? 'rgba(52,211,153,0.6)' : 'rgba(108,140,255,0.4)'),
+      borderRadius: 4,
+    }]
+  },
+  options: { ...COMMON, scales: { y:{beginAtZero:true,grid:GRID,ticks:{callback:v=>(v/1000).toFixed(0)+'k'}}, x:{grid:GRID} } }
+});
+
+// ═══ 8. Workouts ═══
+new Chart(document.getElementById('chartWorkout'), {
+  type: 'bar',
+  data: {
+    labels: D.labels,
+    datasets: [{
+      label: 'Workout (min)',
+      data: D.workout_mins,
+      backgroundColor: D.workout_mins.map(v => v > 0 ? 'rgba(52,211,153,0.6)' : 'rgba(107,114,128,0.15)'),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    ...COMMON,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => {
+        const m = ctx.raw;
+        if (m === 0) return 'No workout';
+        return (m >= 60 ? Math.floor(m/60)+'h ' : '') + (m%60)+'min';
+      }}}
+    },
+    scales: { y:{beginAtZero:true,grid:GRID,ticks:{callback:v=>v+'m'}}, x:{grid:GRID} }
+  }
+});
+
+// ═══ 9. CC Sessions ═══
+new Chart(document.getElementById('chartCC'), {
+  type: 'bar',
+  data: {
+    labels: D.labels,
+    datasets: [
+      { label:'Sessions', data:D.cc_sessions, backgroundColor:'rgba(167,139,250,0.5)', yAxisID:'y' },
+      { label:'Msg/Session', data:n2u(D.cc_msg_rate), type:'line', borderColor:'#a78bfa', tension:.3, pointRadius:3, yAxisID:'y1', spanGaps:true },
+    ]
+  },
+  options: {
+    ...COMMON,
+    scales: {
+      y: { beginAtZero:true, grid:GRID, position:'left', title:{display:true,text:'Sessions',color:'#6b7280'} },
+      y1: { beginAtZero:true, grid:{drawOnChartArea:false}, position:'right', title:{display:true,text:'Msg/Session',color:'#6b7280'} },
+      x: { grid:GRID }
+    }
+  }
+});
+
+// ═══ 9. Top Apps (horizontal bar) ═══
+(() => {
+  const apps = D.top_apps;
+  new Chart(document.getElementById('chartApps'), {
+    type: 'bar',
+    data: {
+      labels: apps.map(a => a.name),
+      datasets: [{ data: apps.map(a => a.hours), backgroundColor: apps.map((_,i) => PAL[i % PAL.length]), borderRadius:4 }]
+    },
+    options: {
+      ...COMMON,
+      indexAxis: 'y',
+      plugins: { legend:{display:false} },
+      scales: { x:{grid:GRID,ticks:{callback:v=>v+'h'}}, y:{grid:{display:false}} }
+    }
+  });
+})();
+
+// ═══ 10. Sleep Pattern (HTML) ═══
+(() => {
+  const el = document.getElementById('sleepPattern');
+  // Time axis: 20:00 to 12:00 next day = 16 hours
+  const axisStart = 20, axisEnd = 36; // 36 = 12:00 next day
+  const axisLen = axisEnd - axisStart;
+  let html = '';
+  D.sleep_pattern.forEach(s => {
+    html += '<div class="sleep-row">';
+    html += '<div class="sleep-label">' + s.date + '</div>';
+    html += '<div class="sleep-track">';
+    if (s.start !== null && s.end !== null) {
+      let st = s.start < axisStart ? s.start + 24 : s.start;
+      let en = s.end < axisStart ? s.end + 24 : s.end;
+      const left = ((st - axisStart) / axisLen * 100).toFixed(1);
+      const width = ((en - st) / axisLen * 100).toFixed(1);
+      html += '<div class="sleep-bar" style="left:'+left+'%;width:'+width+'%"></div>';
+    }
+    html += '</div></div>';
+  });
+  // axis
+  html += '<div class="sleep-time-axis">';
+  for (let h = axisStart; h <= axisEnd; h += 2) {
+    html += '<span>' + (h % 24).toString().padStart(2,'0') + ':00</span>';
+  }
+  html += '</div>';
+  el.innerHTML = html;
+})();
+
+// ═══ 11. Hourly Activity Heatmap ═══
+(() => {
+  const el = document.getElementById('heatmap');
+  const maxSecs = Math.max(...D.hourly.flat(), 1);
+  let html = '<div class="heatmap-grid">';
+  // header row
+  html += '<div></div>';
+  for (let h = 0; h < 24; h++) {
+    html += '<div class="heatmap-hour">' + h.toString().padStart(2,'0') + '</div>';
+  }
+  // data rows
+  D.hourly.forEach((row, i) => {
+    html += '<div class="heatmap-label">' + D.labels[i] + '</div>';
+    row.forEach(secs => {
+      const intensity = Math.min(secs / maxSecs, 1);
+      const alpha = intensity * 0.85 + 0.05;
+      const bg = intensity > 0.01 ? 'rgba(108,140,255,' + alpha.toFixed(2) + ')' : 'var(--bg-elevated)';
+      const title = Math.round(secs / 60) + 'min';
+      html += '<div class="heatmap-cell" style="background:'+bg+'" title="'+title+'"></div>';
+    });
+  });
+  html += '</div>';
+  el.innerHTML = html;
+})();
+
+// ═══ 12. Correlations ═══
+(() => {
+  const el = document.getElementById('corrPanel');
+  if (!D.correlations || D.correlations.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-dim);padding:20px;text-align:center">Not enough data for correlations (need 3+ days)</div>';
+    return;
+  }
+  let html = '';
+  D.correlations.forEach(c => {
+    const cls = c.r > 0.3 ? 'pos' : (c.r < -0.3 ? 'neg' : 'neutral');
+    html += '<div class="corr-card">';
+    html += '<div class="corr-r '+cls+'">r = ' + c.r.toFixed(2) + '</div>';
+    html += '<div class="corr-pair">' + c.x + '<br>vs<br>' + c.y + '</div>';
+    html += '</div>';
+  });
+  el.innerHTML = html;
+})();
+
+// ═══ 13. Radar Chart ═══
+(() => {
+  const r = D.radar;
+  if (!r) return;
+  const datasets = [{
+    label: 'This Period',
+    data: r.current,
+    borderColor: '#6c8cff',
+    backgroundColor: 'rgba(108,140,255,0.12)',
+    pointBackgroundColor: '#6c8cff',
+    pointRadius: 3,
+    borderWidth: 2,
+  }];
+  if (r.previous) {
+    datasets.push({
+      label: 'Prev Period',
+      data: r.previous,
+      borderColor: 'rgba(75,85,99,0.7)',
+      backgroundColor: 'rgba(75,85,99,0.06)',
+      borderDash: [4, 4],
+      pointBackgroundColor: '#4b5563',
+      pointRadius: 3,
+      borderWidth: 1.5,
+    });
+  }
+  new Chart(document.getElementById('chartRadar'), {
+    type: 'radar',
+    data: { labels: r.labels, datasets },
+    options: {
+      ...COMMON,
+      scales: {
+        r: {
+          beginAtZero: true, max: 100,
+          ticks: { display: false, stepSize: 25 },
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          angleLines: { color: 'rgba(255,255,255,0.06)' },
+          pointLabels: { color: '#c8cdd8', font: { size: 11 } },
+        }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, boxWidth: 8 } },
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.raw + '%' } }
+      }
+    }
+  });
+})();
+
+// ═══ 14. Period Compare Table ═══
+(() => {
+  const pc = D.period_compare;
+  const el = document.getElementById('periodCompare');
+  if (!pc || !pc.previous) {
+    el.innerHTML = '<h3>Period-over-Period</h3>'
+      + '<div style="color:var(--text-dim);padding:20px;text-align:center">No previous period data</div>';
+    return;
+  }
+  const c = pc.current, p = pc.previous;
+
+  function deltaCell(cur, prev) {
+    if (prev == null || prev === 0) return '<td class="delta-flat">\u2014</td>';
+    const pct = (cur - prev) / Math.abs(prev) * 100;
+    if (Math.abs(pct) < 2) return '<td class="delta-flat">\u2248 0%</td>';
+    const cls = pct > 0 ? 'delta-up' : 'delta-down';
+    const arrow = pct > 0 ? '\u2191' : '\u2193';
+    return '<td class="'+cls+'">'+arrow+Math.abs(pct).toFixed(0)+'%</td>';
+  }
+
+  function row(label, cur, prev, fmt) {
+    const f = fmt || (v => v);
+    return '<tr><td>'+label+'</td><td>'+f(cur)+'</td><td>'+f(prev)+'</td>'+deltaCell(cur, prev)+'</tr>';
+  }
+
+  const fh = v => v != null && v > 0 ? v+'h' : 'N/A';
+  const fn = v => v != null && v > 0 ? v.toLocaleString() : 'N/A';
+  const fp = v => v != null ? v+'%' : 'N/A';
+
+  el.innerHTML = '<h3>Period-over-Period</h3>'
+    + '<table class="period-table">'
+    + '<tr><th>Daily Average</th><th>'+pc.current_label+'</th><th>'+pc.previous_label+'</th><th>\u0394</th></tr>'
+    + row('Screen Time', c.screen_h, p.screen_h, fh)
+    + row('Active Rate', c.active_rate, p.active_rate, fp)
+    + row('Sleep', c.sleep_h, p.sleep_h, fh)
+    + row('Steps', c.steps, p.steps, fn)
+    + row('Deep Work', c.deep_work_h, p.deep_work_h, fh)
+    + row('CC Sessions/day', c.cc_sessions, p.cc_sessions, fn)
+    + row('CC Messages/day', c.cc_messages, p.cc_messages, fn)
+    + '<tr><td>Workouts (total)</td><td>'+c.workouts+'</td><td>'+p.workouts+'</td>'+deltaCell(c.workouts, p.workouts)+'</tr>'
+    + '</table>';
+})();
+
+// ═══ 15. Goal Achievement Rings ═══
+(() => {
+  const goals = D.goal_achievement;
+  if (!goals || goals.length === 0) return;
+  const el = document.getElementById('goalGrid');
+  const colors = ['#a78bfa', '#34d399', '#22d3ee', '#6c8cff'];
+  const C = 2 * Math.PI * 15.9;
+
+  el.innerHTML = goals.map((g, i) => {
+    const offset = C - (Math.min(g.pct, 100) / 100 * C);
+    const color = colors[i % colors.length];
+    return '<div class="goal-item">'
+      + '<div class="goal-ring-wrap">'
+      + '<svg viewBox="0 0 36 36">'
+      + '<circle class="goal-ring-bg" cx="18" cy="18" r="15.9"/>'
+      + '<circle class="goal-ring-fill" cx="18" cy="18" r="15.9" '
+      + 'stroke="'+color+'" stroke-dasharray="'+C.toFixed(1)+'" '
+      + 'stroke-dashoffset="'+offset.toFixed(1)+'"/>'
+      + '</svg>'
+      + '<div class="goal-pct">'+g.pct+'%</div>'
+      + '</div>'
+      + '<div class="goal-name">'+g.name+'</div>'
+      + '<div class="goal-detail">'+g.met+'/'+g.total+' days</div>'
+      + '</div>';
+  }).join('');
+})();
+
+// ═══ Delta badges ═══
+function setDelta(id, text) {
+  const el = document.getElementById(id);
+  if (!el || !text) return;
+  el.textContent = text;
+  el.className = 'stat-delta ' + (text.includes('\u2191') ? 'up' : 'down');
+}
+setDelta('delta-screen', '{{total_screen_delta}}');
+setDelta('delta-rate', '{{avg_rate_delta}}');
+setDelta('delta-sleep', '{{avg_sleep_delta}}');
+setDelta('delta-steps', '{{avg_steps_delta}}');
+
+// ═══ Weekday vs Weekend ═══
+(() => {
+  const ww = D.weekday_weekend;
+  if (!ww) return;
+  const el = document.getElementById('compareRow');
+  function card(title, data) {
+    const v = (x, suffix) => x !== null && x !== undefined ? x + (suffix||'') : 'N/A';
+    return '<div class="compare-card"><h4>'+title+' ('+data.count+' days)</h4>'
+      + '<div class="compare-metrics">'
+      + '<div class="compare-metric"><div class="val">'+v(data.screen_h,'h')+'</div><div class="lbl">Screen</div></div>'
+      + '<div class="compare-metric"><div class="val">'+v(data.sleep_h,'h')+'</div><div class="lbl">Sleep</div></div>'
+      + '<div class="compare-metric"><div class="val">'+(data.steps != null ? data.steps.toLocaleString() : 'N/A')+'</div><div class="lbl">Steps</div></div>'
+      + '<div class="compare-metric"><div class="val">'+v(data.deep_work_h,'h')+'</div><div class="lbl">Deep Work</div></div>'
+      + '</div></div>';
+  }
+  el.innerHTML = card('Weekday', ww.weekday) + card('Weekend', ww.weekend);
+})();
+
+// ═══ Streaks ═══
+(() => {
+  const s = D.streaks;
+  if (!s) return;
+  const el = document.getElementById('streakRow');
+  function badge(num, cur, label, threshold) {
+    return '<div class="streak-badge">'
+      + '<div class="streak-num">'+num+'</div>'
+      + '<div class="streak-info"><div class="label">'+label+'</div>'
+      + 'Best streak (current: '+cur+')<br>Threshold: '+threshold+'</div></div>';
+  }
+  el.innerHTML =
+    badge(s.steps_5k.best, s.steps_5k.current, 'Steps', '5,000+')
+    + badge(s.sleep_7h.best, s.sleep_7h.current, 'Sleep', '7h+')
+    + badge(s.cc_active.best, s.cc_active.current, 'CC Active', '1+ session');
+})();
+
+// ═══ Date Range Selector ═══
+(() => {
+  const total = D.labels.length;
+  const allCharts = Object.values(Chart.instances || {});
+  const dateStart = document.getElementById('dateStart');
+  const dateEnd = document.getElementById('dateEnd');
+  const bar = document.getElementById('rangeBar');
+
+  // Init date picker range
+  dateStart.min = D.dates[0];
+  dateStart.max = D.dates[total - 1];
+  dateEnd.min = D.dates[0];
+  dateEnd.max = D.dates[total - 1];
+  dateStart.value = D.dates[0];
+  dateEnd.value = D.dates[total - 1];
+
+  // Store original data for all chart datasets
+  allCharts.forEach(chart => {
+    if (!chart.config || !chart.config.data) return;
+    chart.config.data.datasets.forEach(ds => {
+      if (!ds._origData && ds.data && ds.data.length === total) {
+        ds._origData = [...ds.data];
+      }
+    });
+  });
+
+  function applyRange(startIdx, endIdx) {
+    const sl = (arr) => arr.slice(startIdx, endIdx + 1);
+    const slLabels = sl(D.labels);
+    const n = slLabels.length;
+
+    // Update charts
+    allCharts.forEach(chart => {
+      const cfg = chart.config;
+      if (!cfg || !cfg.data) return;
+      if (cfg.options && cfg.options.indexAxis === 'y') return;
+      if (!cfg.data.labels || cfg.data.labels.length === 0) return;
+      // Only update charts whose original label count matches total
+      const firstDS = cfg.data.datasets[0];
+      if (firstDS && firstDS._origData && firstDS._origData.length !== total) return;
+
+      cfg.data.labels = slLabels;
+      cfg.data.datasets.forEach(ds => {
+        if (ds._origData && ds._origData.length === total) {
+          ds.data = sl(ds._origData);
+          // Recompute step colors
+          if (ds.backgroundColor instanceof Array && ds._origData.length === total) {
+            ds.backgroundColor = ds.data.map(v => v && v >= 8000 ? 'rgba(52,211,153,0.6)' : 'rgba(108,140,255,0.4)');
+          }
+        }
+      });
+      chart.update('none');
+    });
+
+    // Rebuild heatmap
+    const hmEl = document.getElementById('heatmap');
+    const slH = sl(D.hourly);
+    const maxS = Math.max(...slH.flat(), 1);
+    let hm = '<div class="heatmap-grid"><div></div>';
+    for (let h = 0; h < 24; h++) hm += '<div class="heatmap-hour">'+h.toString().padStart(2,'0')+'</div>';
+    slH.forEach((row, i) => {
+      hm += '<div class="heatmap-label">'+slLabels[i]+'</div>';
+      row.forEach(secs => {
+        const int = Math.min(secs / maxS, 1);
+        const a = int * 0.85 + 0.05;
+        const bg = int > 0.01 ? 'rgba(108,140,255,'+a.toFixed(2)+')' : 'var(--bg-elevated)';
+        hm += '<div class="heatmap-cell" style="background:'+bg+'" title="'+Math.round(secs/60)+'min"></div>';
+      });
+    });
+    hm += '</div>';
+    hmEl.innerHTML = hm;
+
+    // Rebuild sleep pattern
+    const spEl = document.getElementById('sleepPattern');
+    const slSP = sl(D.sleep_pattern);
+    const axS = 20, axE = 36, axL = 16;
+    let sp = '';
+    slSP.forEach(s => {
+      sp += '<div class="sleep-row"><div class="sleep-label">'+s.date+'</div><div class="sleep-track">';
+      if (s.start !== null && s.end !== null) {
+        let st = s.start < axS ? s.start + 24 : s.start;
+        let en = s.end < axS ? s.end + 24 : s.end;
+        sp += '<div class="sleep-bar" style="left:'+((st-axS)/axL*100).toFixed(1)+'%;width:'+((en-st)/axL*100).toFixed(1)+'%"></div>';
+      }
+      sp += '</div></div>';
+    });
+    sp += '<div class="sleep-time-axis">';
+    for (let h = axS; h <= axE; h += 2) sp += '<span>'+(h%24).toString().padStart(2,'0')+':00</span>';
+    sp += '</div>';
+    spEl.innerHTML = sp;
+
+    // Recompute stat strip
+    const avg = arr => { const v = arr.filter(x => x != null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+    const slAH = sl(D.active_hours);
+    const totalScreen = slAH.filter(v=>v!=null).reduce((a,b)=>a+b, 0);
+    const th = Math.floor(totalScreen), tm = Math.round((totalScreen - th) * 60);
+    const stats = document.querySelectorAll('.stat-strip .stat-item .stat-value');
+    stats[0].textContent = th+'h'+(tm<10?'0':'')+tm+'m';
+
+    const avgRate = avg(sl(D.active_rates));
+    stats[1].textContent = avgRate != null ? Math.round(avgRate)+'%' : 'N/A';
+
+    const slCC = sl(D.cc_sessions);
+    stats[2].textContent = slCC.reduce((a,b)=>a+b,0);
+    const slMR = sl(D.cc_msg_rate);
+    stats[3].textContent = Math.round(slCC.reduce((s,c,i) => s + c * (slMR[i]||0), 0));
+
+    const avgSl = avg(sl(D.sleep_hours));
+    stats[4].textContent = avgSl != null ? avgSl.toFixed(1)+'h' : 'N/A';
+    const avgSt = avg(sl(D.steps));
+    stats[5].textContent = avgSt != null ? Math.round(avgSt).toLocaleString() : 'N/A';
+
+    // Update header sub
+    document.querySelector('.header-sub').textContent = n + ' days';
+  }
+
+  function onDateChange() {
+    const sv = dateStart.value, ev = dateEnd.value;
+    if (!sv || !ev) return;
+    const si = D.dates.indexOf(sv);
+    const ei = D.dates.indexOf(ev);
+    if (si < 0 || ei < 0 || si > ei) return;
+    bar.querySelectorAll('.slice-btn').forEach(b => b.classList.remove('active'));
+    applyRange(si, ei);
+  }
+
+  dateStart.addEventListener('change', onDateChange);
+  dateEnd.addEventListener('change', onDateChange);
+
+  // Quick buttons
+  bar.addEventListener('click', e => {
+    const btn = e.target.closest('.slice-btn');
+    if (!btn) return;
+    const days = parseInt(btn.dataset.days);
+    bar.querySelectorAll('.slice-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const endIdx = total - 1;
+    const startIdx = days === 0 ? 0 : Math.max(0, total - days);
+    dateStart.value = D.dates[startIdx];
+    dateEnd.value = D.dates[endIdx];
+    applyRange(startIdx, endIdx);
+  });
+})();
+</script>
+</body>
+</html>

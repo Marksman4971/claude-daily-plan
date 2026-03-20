@@ -1,0 +1,17 @@
+{
+  "python_path": "python",
+  "diary_dir": "~/Documents/diary/daily",
+  "weekly_dir": "~/Documents/diary/weekly",
+  "monthly_dir": "~/Documents/diary/monthly",
+  "dashboard_path": "~/Documents/diary/dashboard.html",
+  "ntfy_url": "",
+  "ntfy_topic": "dailyplan",
+  "obsidian_vault": "",
+  "aw_hostname": "your-hostname",
+  "cc_projects_dir": "~/.claude/projects",
+  "garmin_email": "",
+  "garmin_password": "",
+  "garmin_is_cn": false,
+  "semester_start": "",
+  "timezone_offset_hours": 8
+}

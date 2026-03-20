@@ -1,0 +1,125 @@
+{
+  "version": 3,
+  "reminders_enabled": true,
+  "remind_before_minutes": 5,
+  "check_interval_seconds": 60,
+  "semester_start": "2026-02-23",
+  "courses": [
+    {
+      "name": "Example Course",
+      "day": 1,
+      "time": "09:00",
+      "duration": 90,
+      "remind_before_minutes": 30,
+      "remind_note": "Bring textbook",
+      "weeks_teacher": [
+        {
+          "weeks": "1-8",
+          "teacher": "Dr. Smith",
+          "location": "Room 101"
+        },
+        {
+          "weeks": "9-16",
+          "teacher": "Dr. Jones",
+          "location": "Room 205"
+        }
+      ]
+    }
+  ],
+  "daily_blocks": {
+    "default": [
+      {
+        "time": "07:00",
+        "duration": 30,
+        "task": "Morning routine",
+        "category": "routine"
+      },
+      {
+        "time": "07:30",
+        "duration": 210,
+        "task": "Deep work / Core project",
+        "category": "work"
+      },
+      {
+        "time": "11:00",
+        "duration": 60,
+        "task": "Lunch",
+        "category": "health"
+      },
+      {
+        "time": "12:00",
+        "duration": 60,
+        "task": "Nap",
+        "category": "health"
+      },
+      {
+        "time": "13:00",
+        "duration": 30,
+        "task": "Walk",
+        "category": "health"
+      },
+      {
+        "time": "13:30",
+        "duration": 90,
+        "task": "Afternoon work",
+        "category": "work"
+      },
+      {
+        "time": "15:00",
+        "duration": 120,
+        "task": "Continue work",
+        "category": "work"
+      },
+      {
+        "time": "17:00",
+        "duration": 60,
+        "task": "Exercise",
+        "category": "health"
+      },
+      {
+        "time": "18:00",
+        "duration": 60,
+        "task": "Dinner",
+        "category": "health"
+      },
+      {
+        "time": "19:00",
+        "duration": 60,
+        "task": "Free learning",
+        "category": "work"
+      },
+      {
+        "time": "20:00",
+        "duration": 30,
+        "task": "Evening walk",
+        "category": "health"
+      },
+      {
+        "time": "20:30",
+        "duration": 90,
+        "task": "Free learning",
+        "category": "work"
+      },
+      {
+        "time": "22:00",
+        "duration": 20,
+        "task": "Wind down",
+        "category": "routine"
+      },
+      {
+        "time": "22:45",
+        "duration": 0,
+        "task": "Sleep",
+        "category": "routine"
+      }
+    ],
+    "monday": [],
+    "wednesday": []
+  },
+  "weekly_goals": [
+    "Complete project milestone",
+    "Exercise: at least 4 times",
+    "Walk + nap: daily"
+  ],
+  "notes": "Use /daily edit to customize schedule."
+}

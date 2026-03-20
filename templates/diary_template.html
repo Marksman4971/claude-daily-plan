@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{date}} — {{title}}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0e13;
+    --bg-elevated: #111318;
+    --bg-card: #14171e;
+    --bg-card-hover: #1a1e28;
+    --border: #1e2330;
+    --border-subtle: #171b24;
+    --text: #c8cdd8;
+    --text-dim: #6b7280;
+    --text-bright: #e8ecf4;
+    --text-white: #f4f5f7;
+    --accent: #6c8cff;
+    --accent-dim: rgba(108,140,255,0.10);
+    --accent-glow: rgba(108,140,255,0.25);
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.10);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.10);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.10);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.10);
+    --rose: #fb7185;
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34,211,238,0.10);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 28px 100px;
+  }
+
+  /* ════════════════════ HEADER ════════════════════ */
+  .header {
+    margin-bottom: 44px;
+    padding-bottom: 36px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .header-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text-white);
+    margin-bottom: 14px;
+    line-height: 1.3;
+  }
+  .header-oneliner {
+    font-size: 15.5px;
+    color: var(--text-dim);
+    max-width: 720px;
+    line-height: 1.7;
+  }
+  .header-tags {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .header-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+
+  /* ════════════════════ STAT STRIP ════════════════════ */
+  .stat-strip {
+    display: flex;
+    gap: 1px;
+    background: var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 52px;
+  }
+  .stat-item {
+    flex: 1;
+    background: var(--bg-card);
+    padding: 20px 16px;
+    text-align: center;
+    transition: background 0.2s;
+  }
+  .stat-item:hover { background: var(--bg-card-hover); }
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--text-white);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  /* ════════════════════ SECTION HEADERS ════════════════════ */
+  .section {
+    margin-bottom: 52px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--bg);
+    background: var(--accent);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: 0;
+  }
+  .section-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-white);
+    letter-spacing: -0.01em;
+  }
+  .section-subtitle {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-left: auto;
+  }
+
+  /* ════════════════════ CARDS ════════════════════ */
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .card:hover { background: var(--bg-card-hover); border-color: #252a38; }
+  .card-full { grid-column: 1 / -1; }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .card-title .dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* ════════════════════ CHART CONTAINERS ════════════════════ */
+  .chart-wrap { position: relative; height: 210px; }
+  .chart-wrap-sm { height: 160px; }
+
+  /* ════════════════════ TASKS ════════════════════ */
+  .task-group { margin-bottom: 18px; }
+  .task-group:last-child { margin-bottom: 0; }
+  .task-group-label {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 6px;
+    display: inline-block;
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 7px;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .task-check {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+    font-size: 12px; font-weight: 700;
+  }
+  .task-check.done { background: var(--green-dim); color: var(--green); }
+  .task-check.pending { background: rgba(255,255,255,0.04); color: var(--text-dim); }
+
+  /* ════════════════════ OUTPUTS ════════════════════ */
+  .output-list { display: flex; flex-direction: column; gap: 12px; }
+  .output-item { display: flex; gap: 12px; align-items: baseline; }
+  .output-tag {
+    font-size: 11px; font-weight: 700;
+    padding: 3px 12px; border-radius: 20px;
+    white-space: nowrap; flex-shrink: 0;
+    letter-spacing: 0.02em;
+  }
+  .output-desc { font-size: 14px; color: var(--text); line-height: 1.6; }
+
+  /* ════════════════════ HEALTH METRICS ROW ════════════════════ */
+  .health-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .health-metric {
+    text-align: center;
+    padding: 16px 8px;
+    background: rgba(255,255,255,0.02);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+  }
+  .health-metric .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text-white);
+  }
+  .health-metric .unit {
+    font-size: 12px; color: var(--text-dim); margin-top: 2px;
+  }
+  .health-metric .lbl {
+    font-size: 11px; color: var(--text-dim); margin-top: 5px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ════════════════════ HEALTH DETAIL GRID ════════════════════ */
+  .health-detail {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .health-detail span { color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  /* ════════════════════ WARNING BADGE ════════════════════ */
+  .warning-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600;
+    padding: 5px 14px; border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  .warning-badge.amber { background: var(--amber-dim); color: var(--amber); }
+  .warning-badge.red { background: var(--red-dim); color: var(--red); }
+  .warning-badge.green { background: var(--green-dim); color: var(--green); }
+
+  /* ════════════════════ SLEEP BAR ════════════════════ */
+  .sleep-bar {
+    display: flex; height: 32px;
+    border-radius: 8px; overflow: hidden;
+  }
+  .sleep-bar > div {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    color: rgba(255,255,255,0.85); white-space: nowrap;
+  }
+  .sleep-legend {
+    display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap;
+  }
+  .sleep-legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-dim);
+  }
+  .sleep-legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* ════════════════════ ACTIVITY CARD ════════════════════ */
+  .activity-entries { display: flex; flex-direction: column; gap: 14px; }
+  .activity-entry {
+    display: flex; align-items: center; gap: 16px;
+    background: rgba(255,255,255,0.02);
+    border-radius: var(--radius-sm);
+    padding: 16px 20px;
+    border: 1px solid var(--border-subtle);
+  }
+  .activity-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .activity-info { flex: 1; }
+  .activity-name {
+    font-size: 15px; font-weight: 600; color: var(--text-white);
+    margin-bottom: 4px;
+  }
+  .activity-stats {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    font-size: 12px; color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .activity-stats .val { color: var(--text); }
+  .activity-no-record {
+    text-align: center;
+    padding: 24px 16px;
+    background: rgba(255,255,255,0.015);
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--border);
+  }
+  .activity-no-record .steps-msg {
+    font-size: 14px; color: var(--text-dim); margin-bottom: 6px;
+  }
+  .activity-no-record .steps-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px; color: var(--text);
+  }
+
+  /* ════════════════════ TIMELINE ════════════════════ */
+  .timeline { position: relative; padding-left: 64px; }
+  .timeline::before {
+    content: ''; position: absolute;
+    left: 40px; top: 0; bottom: 0;
+    width: 2px; background: var(--border);
+  }
+  .tl-block {
+    position: relative; margin-bottom: 8px;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .tl-time {
+    position: absolute; left: -62px; top: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--text-dim);
+    width: 42px; text-align: right;
+  }
+  .tl-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    margin-top: 7px; flex-shrink: 0;
+    position: relative; z-index: 1;
+  }
+  .tl-bar-wrap { flex: 1; min-width: 0; }
+  .tl-bar {
+    height: 30px; border-radius: 7px;
+    display: inline-flex; align-items: center;
+    padding: 0 14px; font-size: 12.5px; font-weight: 500;
+    white-space: nowrap;
+    margin-bottom: 2px;
+  }
+  .tl-sub {
+    font-size: 11px; color: var(--text-dim);
+    padding-left: 6px; margin-bottom: 2px;
+  }
+  .tl-idle {
+    height: 20px;
+    display: flex; align-items: center;
+    font-size: 11px; color: var(--text-dim);
+    font-style: italic;
+    padding-left: 6px;
+    margin-bottom: 8px;
+  }
+
+  /* ════════════════════ DEEP WORK ════════════════════ */
+  .dw-row {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 12px;
+  }
+  .dw-label {
+    width: 140px; font-size: 13px; color: var(--text);
+    text-align: right; flex-shrink: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .dw-bar-track {
+    flex: 1; height: 26px;
+    background: rgba(255,255,255,0.025);
+    border-radius: 7px; overflow: hidden;
+  }
+  .dw-bar-fill {
+    height: 100%; border-radius: 7px;
+    display: flex; align-items: center; padding-left: 10px;
+    font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    color: rgba(255,255,255,0.9); white-space: nowrap;
+  }
+  .dw-time {
+    width: 58px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--text-dim);
+    text-align: right; flex-shrink: 0;
+  }
+
+  /* ════════════════════ CC SESSIONS ════════════════════ */
+  .cc-layout { display: flex; gap: 28px; align-items: center; }
+  .cc-donut-wrap { width: 180px; height: 180px; flex-shrink: 0; }
+  .cc-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cc-item {
+    background: rgba(255,255,255,0.02);
+    border-radius: var(--radius-sm); padding: 13px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1px solid var(--border-subtle);
+  }
+  .cc-name { font-size: 13px; color: var(--text); font-weight: 500; }
+  .cc-msgs {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; color: var(--accent); font-weight: 500;
+  }
+  .cc-work-mode {
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 13px; color: var(--text-dim); line-height: 1.7;
+  }
+
+  /* ════════════════════ REFLECTION ════════════════════ */
+  .reflection-block {
+    padding: 22px 26px; border-radius: var(--radius);
+    margin-bottom: 14px; font-size: 14.5px; line-height: 1.75;
+  }
+  .reflection-label {
+    font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+
+  /* ════════════════════ GOOD NIGHT ════════════════════ */
+  .goodnight {
+    background: linear-gradient(135deg, rgba(108,140,255,0.05), rgba(167,139,250,0.05));
+    border: 1px solid rgba(108,140,255,0.12);
+    border-radius: var(--radius);
+    padding: 36px;
+    margin-top: 48px;
+    font-size: 15px; line-height: 1.9;
+    color: var(--text);
+  }
+  .goodnight-header {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 18px; color: var(--accent);
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .goodnight p { margin-bottom: 18px; }
+  .goodnight p:last-child { margin-bottom: 0; }
+
+  /* ════════════════════ SECTION DIVIDER ════════════════════ */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 8px 0;
+  }
+
+  /* ════════════════════ RESPONSIVE ════════════════════ */
+  @media (max-width: 768px) {
+    .container { padding: 28px 16px 60px; }
+    .header-title { font-size: 26px; }
+    .section-title { font-size: 18px; }
+    .stat-strip { flex-wrap: wrap; }
+    .stat-item { flex: 1 1 30%; }
+    .card-grid { grid-template-columns: 1fr; }
+    .health-row { grid-template-columns: repeat(3, 1fr); }
+    .cc-layout { flex-direction: column; }
+    .cc-donut-wrap { width: 140px; height: 140px; }
+    .cc-grid { grid-template-columns: 1fr; }
+    .health-detail { grid-template-columns: 1fr; }
+    .timeline { padding-left: 54px; }
+    .timeline::before { left: 32px; }
+    .tl-time { left: -52px; width: 38px; font-size: 10px; }
+  }
+
+  /* ════════════════════ ANIMATIONS ════════════════════ */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .section { animation: fadeUp 0.5s ease-out both; }
+  .section:nth-child(2) { animation-delay: 0.05s; }
+  .section:nth-child(3) { animation-delay: 0.1s; }
+  .section:nth-child(4) { animation-delay: 0.15s; }
+  .section:nth-child(5) { animation-delay: 0.2s; }
+  .section:nth-child(6) { animation-delay: 0.25s; }
+  .section:nth-child(7) { animation-delay: 0.3s; }
+
+  /* ════════════════════ PRINT ════════════════════ */
+  @media print {
+    :root {
+      --bg: #ffffff; --bg-elevated: #f8f9fa; --bg-card: #ffffff;
+      --bg-card-hover: #f8f9fa; --border: #e2e8f0; --border-subtle: #edf2f7;
+      --text: #1a202c; --text-dim: #4a5568; --text-bright: #1a202c;
+      --text-white: #0f172a; --accent: #3b82f6;
+      --green: #059669; --amber: #d97706; --red: #dc2626;
+      --purple: #7c3aed; --rose: #e11d48; --cyan: #0891b2;
+    }
+    body { background: white; color: #1a202c; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .card { border-color: #e2e8f0; }
+    .stat-strip { background: #e2e8f0; }
+    .stat-item { background: white; }
+    .section { animation: none !important; }
+    .goodnight { background: #f0f4ff !important; border-color: #bfdbfe !important; }
+    .reflection-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sleep-bar > div { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tl-dot, .tl-bar, .dw-bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .container { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ═══════════════════════════════════════════════════
+       HEADER
+       ═══════════════════════════════════════════════════ -->
+  <div class="header section">
+    <div class="header-meta">{{weekday_en}} · {{date}} · Week {{week}}</div>
+    <h1 class="header-title">{{title}}</h1>
+    <p class="header-oneliner">{{oneliner}}</p>
+    <div class="header-tags">
+      {{#tags}}<span class="header-tag">{{.}}</span>{{/tags}}
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       STAT STRIP
+       ═══════════════════════════════════════════════════ -->
+  <div class="stat-strip section">
+    <div class="stat-item">
+      <div class="stat-value">{{screen_time}}</div>
+      <div class="stat-label">Screen</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{active_rate}}%</div>
+      <div class="stat-label">Active Rate</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{cc_sessions}}</div>
+      <div class="stat-label">Sessions</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{cc_messages}}</div>
+      <div class="stat-label">Messages</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{sleep_time}}</div>
+      <div class="stat-label">Sleep</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{steps}}</div>
+      <div class="stat-label">Steps</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       I · GOALS
+       ═══════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">I</div>
+      <div class="section-title">Goals</div>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Tasks</div>
+        {{#task_groups}}
+        <div class="task-group">
+          <div class="task-group-label" style="background:{{group_bg}};color:{{group_color}}">{{group_label}}</div>
+          {{#items}}
+          <div class="task-item">
+            <div class="task-check {{status}}">{{icon}}</div>
+            {{text}}
+          </div>
+          {{/items}}
+        </div>
+        {{/task_groups}}
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Output</div>
+        <div class="output-list">
+          {{#outputs}}
+          <div class="output-item">
+            <span class="output-tag" style="background:{{tag_bg}};color:{{tag_color}}">{{tag}}</span>
+            <span class="output-desc">{{desc}}</span>
+          </div>
+          {{/outputs}}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       II · LIFE & HEALTH
+       ═══════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">II</div>
+      <div class="section-title">Life & Health</div>
+      <div class="section-subtitle">Garmin</div>
+    </div>
+    <div class="card-grid">
+
+      <!-- Garmin Health -->
+      <div class="card card-full">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Health Overview</div>
+        {{#warnings}}
+        <div class="warning-badge amber">⚠ {{.}}</div>
+        {{/warnings}}
+        <div class="health-row">
+          <div class="health-metric">
+            <div class="val">{{sleep_time}}</div>
+            <div class="lbl">睡眠</div>
+          </div>
+          <div class="health-metric">
+            <div class="val">{{resting_hr}}</div>
+            <div class="unit">bpm</div>
+            <div class="lbl">静息心率</div>
+          </div>
+          <div class="health-metric">
+            <div class="val">{{stress_avg}}</div>
+            <div class="lbl">压力均值</div>
+          </div>
+          <div class="health-metric">
+            <div class="val">{{battery_range}}</div>
+            <div class="lbl">Body Battery</div>
+          </div>
+          <div class="health-metric">
+            <div class="val">{{vo2max}}</div>
+            <div class="lbl">VO2Max</div>
+          </div>
+        </div>
+        <div class="health-detail">
+          <div>距离 <span>{{distance_km}} km</span></div>
+          <div>活动 <span>{{active_min}} min</span></div>
+          <div>久坐 <span>{{sedentary_min}} min</span></div>
+          <div>心率范围 <span>{{hr_min}}-{{hr_max}} bpm</span></div>
+          <div>呼吸(清醒) <span>{{resp_waking}} 次/min</span></div>
+          <div>呼吸(睡眠) <span>{{resp_sleep}} 次/min</span></div>
+        </div>
+      </div>
+
+      <!-- Activity -->
+      <div class="card card-full">
+        <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>Activity</div>
+        {{#has_activities}}
+        <div class="activity-entries">
+          {{#activities}}
+          <div class="activity-entry">
+            <div class="activity-icon" style="background:{{icon_bg}}">{{icon}}</div>
+            <div class="activity-info">
+              <div class="activity-name">{{name}}</div>
+              <div class="activity-stats">
+                <div>⏱ <span class="val">{{duration_min}}min</span></div>
+                {{#distance_km}}<div>📏 <span class="val">{{distance_km}}km</span></div>{{/distance_km}}
+                <div>🔥 <span class="val">{{calories}}cal</span></div>
+                {{#avg_hr}}<div>❤ <span class="val">avg {{avg_hr}} / max {{max_hr}}</span></div>{{/avg_hr}}
+              </div>
+            </div>
+          </div>
+          {{/activities}}
+        </div>
+        {{/has_activities}}
+        {{^has_activities}}
+        <div class="activity-no-record">
+          <div class="steps-msg">{{steps_message}}</div>
+          <div class="steps-val">{{steps}} 步</div>
+        </div>
+        {{/has_activities}}
+      </div>
+
+      <!-- Sleep Composition -->
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Sleep Composition</div>
+        <div style="margin-bottom:14px;">
+          <div class="sleep-bar">
+            <div style="width:{{sleep_deep_pct}}%;background:#6366f1" title="深睡 {{sleep_deep_min}}m">{{sleep_deep_label}}</div>
+            <div style="width:{{sleep_light_pct}}%;background:#818cf8" title="浅睡 {{sleep_light_min}}m"></div>
+            <div style="width:{{sleep_rem_pct}}%;background:#c084fc" title="REM {{sleep_rem_min}}m"></div>
+            <div style="width:{{sleep_awake_pct}}%;background:#4b5563" title="清醒 {{sleep_awake_min}}m"></div>
+          </div>
+          <div class="sleep-legend">
+            <div class="sleep-legend-item"><div class="sleep-legend-dot" style="background:#6366f1"></div> 深睡 {{sleep_deep_min}}m</div>
+            <div class="sleep-legend-item"><div class="sleep-legend-dot" style="background:#818cf8"></div> 浅睡 {{sleep_light_min}}m</div>
+            <div class="sleep-legend-item"><div class="sleep-legend-dot" style="background:#c084fc"></div> REM {{sleep_rem_min}}m</div>
+            <div class="sleep-legend-item"><div class="sleep-legend-dot" style="background:#4b5563"></div> 清醒 {{sleep_awake_min}}m</div>
+          </div>
+        </div>
+        <div class="chart-wrap chart-wrap-sm"><canvas id="sleepChart"></canvas></div>
+      </div>
+
+      <!-- HR & Stress & Battery (side by side with Sleep Composition) -->
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--red)"></span>HR · Stress · Battery</div>
+        <div class="chart-wrap"><canvas id="hrStressChart"></canvas></div>
+      </div>
+
+      <!-- Sleep Timing Bar (full-width, after the pair) -->
+      {{#has_sleep_timing}}
+      <div class="card card-full" style="padding:18px 26px;">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Sleep Timing · {{sleep_start_time}} ~ {{sleep_end_time}}</div>
+        <div style="position:relative;height:22px;background:var(--bg-elevated);border-radius:4px;overflow:hidden;">
+          <div style="position:absolute;height:100%;left:{{sleep_bar_left}}%;width:{{sleep_bar_width}}%;background:var(--purple);opacity:.65;border-radius:4px;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;margin-top:4px;">
+          <span>20:00</span><span>22:00</span><span>00:00</span><span>02:00</span><span>04:00</span><span>06:00</span><span>08:00</span><span>10:00</span><span>12:00</span>
+        </div>
+      </div>
+      {{/has_sleep_timing}}
+
+      <!-- Rest & Fun -->
+      <div class="card card-full">
+        <div class="card-title"><span class="dot" style="background:var(--rose)"></span>Rest & Fun</div>
+        <div style="font-size:14px;color:var(--text);line-height:1.8;">
+          {{rest_fun}}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       III · RECORD
+       ═══════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">III</div>
+      <div class="section-title">Record</div>
+    </div>
+    <div class="card-grid">
+
+      <!-- Category Breakdown -->
+      {{#has_categories}}
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--accent)"></span>Categories</div>
+        <div class="chart-wrap" style="height:180px;margin-bottom:18px;"><canvas id="catDonut"></canvas></div>
+        <div>
+          {{#cat_items}}
+          <div class="dw-row">
+            <div class="dw-label">{{cat_name}}</div>
+            <div class="dw-bar-track"><div class="dw-bar-fill" style="width:{{cat_pct}}%;background:{{cat_color}};">{{cat_pct}}%</div></div>
+            <div class="dw-time">{{cat_time}}</div>
+          </div>
+          {{/cat_items}}
+        </div>
+      </div>
+      {{/has_categories}}
+
+      <!-- Deep Work -->
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>Deep Work · {{deep_work_total}} · {{deep_work_blocks}} blocks</div>
+        <div class="chart-wrap" style="height:180px;margin-bottom:18px;"><canvas id="deepWorkDonut"></canvas></div>
+        <div>
+          {{#deep_work_apps}}
+          <div class="dw-row">
+            <div class="dw-label">{{label}}</div>
+            <div class="dw-bar-track"><div class="dw-bar-fill" style="width:{{pct}}%;background:linear-gradient(90deg,{{color}},{{color2}})">{{pct_label}}</div></div>
+            <div class="dw-time">{{time}}</div>
+          </div>
+          {{/deep_work_apps}}
+        </div>
+      </div>
+
+      <!-- Claude Code Activity -->
+      <div class="card card-full">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Claude Code · {{cc_sessions}} sessions / {{cc_messages}} messages</div>
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div style="height:180px;"><canvas id="ccDonut"></canvas></div>
+          <div>
+            <div class="cc-grid" style="grid-template-columns:1fr;">
+              {{#cc_session_list}}
+              <div class="dw-row">
+                <div class="dw-label">{{name}}</div>
+                <div class="dw-bar-track"><div class="dw-bar-fill" style="width:{{pct}}%;background:{{color}};">{{pct}}%</div></div>
+                <div class="dw-time">{{msgs}} msg</div>
+              </div>
+              {{/cc_session_list}}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-full" style="padding:18px 26px;">
+        <div style="font-size:13px;color:var(--text-dim);line-height:1.7;">{{work_mode}}</div>
+      </div>
+
+      <!-- Hourly Activity Heatmap -->
+      {{#hourly_cells}}
+      {{/hourly_cells}}
+      <div class="card card-full" style="padding:18px 26px;">
+        <div class="card-title"><span class="dot" style="background:var(--accent)"></span>Hourly Activity</div>
+        <div style="display:flex;gap:3px;align-items:flex-end;">
+          {{#hourly_cells}}
+          <div style="flex:1;text-align:center;">
+            <div style="height:24px;border-radius:3px;background:{{bg}};" title="{{hour}}:00 {{mins}}"></div>
+            <div style="font-size:8px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;margin-top:2px;">{{hour}}</div>
+          </div>
+          {{/hourly_cells}}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       IV · REFLECTION
+       ═══════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">IV</div>
+      <div class="section-title">Reflection</div>
+    </div>
+
+    <div class="reflection-block" style="background:var(--green-dim);">
+      <div class="reflection-label" style="color:var(--green)">✓ What went well</div>
+      <div style="color:var(--text);">{{reflection_well}}</div>
+    </div>
+    <div class="reflection-block" style="background:var(--amber-dim);">
+      <div class="reflection-label" style="color:var(--amber)">⚠ What could be better</div>
+      <div style="color:var(--text);">{{reflection_better}}</div>
+    </div>
+    <div class="reflection-block" style="background:var(--accent-dim);">
+      <div class="reflection-label" style="color:var(--accent)">→ Tomorrow</div>
+      <div style="color:var(--text);">{{reflection_tomorrow}}</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       GOOD NIGHT
+       ═══════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="goodnight">
+      <div class="goodnight-header">🌙 Good Night</div>
+      {{goodnight_paragraphs}}
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       TIMELINE
+       ═══════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num">V</div>
+      <div class="section-title">Timeline</div>
+    </div>
+    <div class="card card-full" style="border:none;background:transparent;padding:0;">
+      <div class="timeline">
+        {{#timeline_blocks}}
+        {{#is_idle}}
+        <div class="tl-block">
+          <span class="tl-time">{{time}}</span>
+          <div class="tl-dot" style="background:var(--border)"></div>
+          <div class="tl-bar-wrap"><div class="tl-idle">{{desc}}</div></div>
+        </div>
+        {{/is_idle}}
+        {{^is_idle}}
+        <div class="tl-block">
+          <span class="tl-time">{{time}}</span>
+          <div class="tl-dot" style="background:{{color}}"></div>
+          <div class="tl-bar-wrap">
+            <div class="tl-bar" style="background:{{color_bg}};color:{{color}}">{{title}}</div>
+            <div class="tl-sub">{{sub}}</div>
+          </div>
+        </div>
+        {{/is_idle}}
+        {{/timeline_blocks}}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     CHARTS
+     ═══════════════════════════════════════════════════ -->
+<script>
+Chart.defaults.color = '#6b7280';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.04)';
+Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+Chart.defaults.font.size = 11;
+
+// ── Sleep trend (past 5 days stacked bar) ──
+new Chart(document.getElementById('sleepChart'), {
+  type: 'bar',
+  data: {
+    labels: [{{sleep_trend_labels}}],
+    datasets: [
+      { label: '深睡', data: [{{sleep_trend_deep}}], backgroundColor: '#6366f1', borderRadius: 3, barPercentage: 0.55 },
+      { label: 'REM',  data: [{{sleep_trend_rem}}],  backgroundColor: '#c084fc', borderRadius: 3, barPercentage: 0.55 },
+      { label: '浅睡', data: [{{sleep_trend_light}}], backgroundColor: '#818cf8', borderRadius: 3, barPercentage: 0.55 },
+      { label: '清醒', data: [{{sleep_trend_awake}}], backgroundColor: '#4b5563', borderRadius: 3, barPercentage: 0.55 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, font: { size: 10 } } } },
+    scales: {
+      x: { stacked: true, grid: { display: false } },
+      y: { stacked: true, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { callback: v => (v/60).toFixed(0)+'h' } }
+    }
+  }
+});
+
+// ── HR + Stress + Battery trend (dual Y axis) ──
+new Chart(document.getElementById('hrStressChart'), {
+  type: 'line',
+  data: {
+    labels: [{{hr_trend_labels}}],
+    datasets: [
+      {
+        label: '静息HR', data: [{{hr_trend_resting}}],
+        borderColor: '#f87171', backgroundColor: 'rgba(248,113,113,0.08)',
+        fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#f87171', yAxisID: 'y',
+      },
+      {
+        label: '压力均值', data: [{{stress_trend_avg}}],
+        borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.06)',
+        fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#fbbf24', yAxisID: 'y1',
+      },
+      {
+        label: 'Battery Max', data: [{{battery_trend_max}}],
+        borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.06)',
+        fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#34d399', yAxisID: 'y1',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, font: { size: 10 } } } },
+    scales: {
+      x: { grid: { display: false } },
+      y:  { position: 'left',  grid: { color: 'rgba(255,255,255,0.03)' }, min: {{hr_y_min}}, max: {{hr_y_max}}, title: { display: true, text: 'HR bpm', font: { size: 10 } } },
+      y1: { position: 'right', grid: { display: false }, min: 0, max: 100, title: { display: true, text: 'Stress / Battery', font: { size: 10 } } },
+    }
+  }
+});
+
+// ── Deep Work donut ──
+// Category Donut
+if (document.getElementById('catDonut')) {
+  new Chart(document.getElementById('catDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: [{{cat_donut_labels}}],
+      datasets: [{ data: [{{cat_donut_values}}], backgroundColor: [{{cat_donut_colors}}], borderWidth: 0 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      cutout: '62%',
+      plugins: {
+        legend: { display:false },
+        tooltip: { callbacks: { label: function(ctx) {
+          var m = ctx.raw; return ctx.label + ': ' + (m >= 60 ? Math.floor(m/60)+'h ' : '') + (m%60) + 'min';
+        }}}
+      }
+    }
+  });
+}
+
+new Chart(document.getElementById('deepWorkDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: [{{dw_donut_labels}}],
+    datasets: [{
+      data: [{{dw_donut_values}}],
+      backgroundColor: [{{dw_donut_colors}}],
+      borderWidth: 0, hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${Math.floor(ctx.raw/60)}h${String(ctx.raw%60).padStart(2,'0')}m` } }
+    }
+  }
+});
+
+// ── CC Sessions donut ──
+new Chart(document.getElementById('ccDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: [{{cc_donut_labels}}],
+    datasets: [{
+      data: [{{cc_donut_values}}],
+      backgroundColor: [{{cc_donut_colors}}],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '58%',
+    plugins: { legend: { display: false } }
+  }
+});
+</script>
+</body>
+</html>

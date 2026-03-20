@@ -1,0 +1,32 @@
+{
+  "2026-03-15": {
+    "logs": [
+      {
+        "time": "07:00-19:00",
+        "task": "Project work",
+        "status": "done",
+        "note": "Full day deep work"
+      },
+      {
+        "time": "12:00",
+        "task": "Nap",
+        "status": "done",
+        "note": ""
+      },
+      {
+        "time": "13:00",
+        "task": "Walk",
+        "status": "skipped",
+        "note": "Bad weather"
+      },
+      {
+        "time": "17:00",
+        "task": "Exercise",
+        "status": "done",
+        "note": "30 min run"
+      }
+    ],
+    "week": 3,
+    "focus": "Project milestone"
+  }
+}
